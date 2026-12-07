@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The audit log reads the page, not the history (D128).
+"""The audit log reads the page, not the history (D129).
 
 The read side used to be one pghistory `Events` query over every event ever recorded. It now
 chooses the page from plain columns and reads only those entries through `Events`. These tests
@@ -52,7 +52,7 @@ MONDAY = date(2027, 1, 18)
 BASE = timezone.make_aware(datetime(2026, 9, 1, 8, 0))
 
 
-# --- The read side before D128, kept as the reference ---------------------------------------
+# --- The read side before D129, kept as the reference ---------------------------------------
 
 
 def old_events_for(org, access=None):

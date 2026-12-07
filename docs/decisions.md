@@ -617,9 +617,19 @@ The maintainer reviewed the decisions flagged for a look. Each entry below repla
   - One job per email, not one per publish, so each email is retried on its own and a refused address can't hold up the rest. Each still opens its own SMTP connection, as before.
   - Invitations and allauth's emails stay in the request. Each is a single email, now limited by `SMTP_TIMEOUT`. An invitation carries a one-time set-password link built from the request, which a job holding only ids would have to rebuild in the worker.
 
+## 2026-11-18 – At most N with a tag on duty
+
+- **D128 (maintainer request).** A supervisor needs two student workers never to work at the same time. That is now a fourth kind of tag rule, "At most N on duty at once" (`max_on_duty`), in Settings, Scheduling rules: give the people a shared tag and add the rule with N = 1.
+  *Built:*
+  - **Validation:** an issue for each run of slots where more than N people with the tag are on duty, naming them. Every slot anyone is on duty counts, not only open hours. The rule's weekdays and optional time range limit where it applies, as for "at least N".
+  - **Engine:** a sum over tagged candidates per slot, with each person over the limit costing one unit of the rule's tier. A hard rule sits above coverage like the other hard tag rules (D97): the generator leaves a gap rather than put them together, and the explanation names the rule and who was free.
+  *Interpretations:*
+  - **Overlap means sharing a 15-minute slot.** A handover, where one shift ends as the other starts, is allowed. A required gap between them would be a separate rule.
+  - **A tag, not a pair of names.** The rule reuses tags and tag rules instead of adding a person-to-person rule, so it also covers "at most two new employees at once". Tags show on supervisor pages (people, the availability grid, the schedule), not to students, but other supervisors see the name, so choose a neutral one.
+
 ## 2026-11-16 – Audit log reads the page, not the history
 
-- **D128 (performance fix; D107, audit 2.24).** The audit log page picks its 50 entries before it reads them, so its cost follows the page rather than the length of the history. What the page shows is unchanged.
+- **D129 (performance fix; D107, audit 2.24).** The audit log page picks its 50 entries before it reads them, so its cost follows the page rather than the length of the history. What the page shows is unchanged.
   *Was:* `events_for()` asked pghistory's `Events` for the whole log. That is one query over every event table that works out each entry's data and before-and-after diff as JSON for every entry ever recorded, and only then filters (on keys inside that JSON, which no index can serve), sorts, counts and takes the page. With about 7,200 shift events (roughly a year for one 30-person department) the page took about 1 s; with about 70,600 it took 26–35 s, past gunicorn's 30-second timeout. On a copy of the 70,600 on the test machine an admin's first page took 41 s and a supervisor's 48 s; `EXPLAIN ANALYZE` gave 17 ms planning and 41.6 s execution, 19.9 s of it JIT compiling 2,040 functions.
   *Built:*
   - **Choose, then read.** Who may see an entry, the filters, the order and the count use plain columns of each event table: the organization; the employee, period, department, shift or user a record belongs to; the time; and the context's user. One query counts, one picks the page's entries (table, id and record), and only those are read through `Events`, one query per event table on the page, limited to those records and ids. The What list is one query that stops at the first entry in each table.
@@ -638,17 +648,6 @@ The maintainer reviewed the decisions flagged for a look. Each entry below repla
   - Entries in two tables with the same time and the same id used to come in whatever order PostgreSQL chose, so one could show on two pages and another on none. They now follow the event table's name. Otherwise the order is as before: newest first, then the higher id.
   - Counting and choosing the page still read the time and id of every visible entry, so the page grows with the history, by about 0.03–0.04 s per 100,000 shift events here. A date range is the slowest view, because each entry's time is turned into a local date first.
   - An index on each event table's time would let a single-table view stop at the page (picking a page of shifts at 387,000 went from 68 ms to 1.5 ms in a trial) but would not help the count, and in the trial PostgreSQL still sorted the union of tables rather than merging indexes. It needs a migration on 37 tables to save tens of milliseconds, so it isn't proposed.
-
-
-## 2026-11-18 – At most N with a tag on duty
-
-- **D128 (maintainer request).** A supervisor needs two student workers never to work at the same time. That is now a fourth kind of tag rule, "At most N on duty at once" (`max_on_duty`), in Settings, Scheduling rules: give the people a shared tag and add the rule with N = 1.
-  *Built:*
-  - **Validation:** an issue for each run of slots where more than N people with the tag are on duty, naming them. Every slot anyone is on duty counts, not only open hours. The rule's weekdays and optional time range limit where it applies, as for "at least N".
-  - **Engine:** a sum over tagged candidates per slot, with each person over the limit costing one unit of the rule's tier. A hard rule sits above coverage like the other hard tag rules (D97): the generator leaves a gap rather than put them together, and the explanation names the rule and who was free.
-  *Interpretations:*
-  - **Overlap means sharing a 15-minute slot.** A handover, where one shift ends as the other starts, is allowed. A required gap between them would be a separate rule.
-  - **A tag, not a pair of names.** The rule reuses tags and tag rules instead of adding a person-to-person rule, so it also covers "at most two new employees at once". Tags show on supervisor pages (people, the availability grid, the schedule), not to students, but other supervisors see the name, so choose a neutral one.
 
 ## Open items for the maintainer
 

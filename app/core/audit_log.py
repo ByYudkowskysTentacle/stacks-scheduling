@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Read side of the audit log: events for one organization, described for people.
 
-The log reads the page, not the history (D128). Who may see an entry, the filters, the order
+The log reads the page, not the history (D129). Who may see an entry, the filters, the order
 and the count use plain columns of each event table. Only the entries on the page are then
 read in full through pghistory's `Events`, which adds the before-and-after diff. Asking
 `Events` for the whole log works out that diff for every entry ever recorded before it can
@@ -173,7 +173,7 @@ class AuditLog:
     """The audit entries a reader may see, newest first.
 
     Enough of a queryset for `Paginator`: `count()` and slicing. A slice chooses its entries by
-    time, id and table, then reads only those in full, as `Events` (D128)."""
+    time, id and table, then reads only those in full, as `Events` (D129)."""
 
     def __init__(self, tables: Iterable[_Table]):
         self.tables = tuple(tables)
@@ -221,7 +221,7 @@ def _union(parts: list[QuerySet]) -> QuerySet:
 def read(keys: list[tuple[str, int, str]]) -> list[Events]:
     """The entries named by `keys`, in that order, as `Events` with their diffs. One query per
     event table, limited to the objects and ids asked for, so the work depends on the page and
-    not on the size of the history (D128)."""
+    not on the size of the history (D129)."""
     wanted: dict[str, dict[int, str]] = defaultdict(dict)
     for table, pgh_id, obj in keys:
         wanted[table][pgh_id] = obj

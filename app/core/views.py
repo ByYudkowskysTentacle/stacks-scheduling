@@ -558,7 +558,7 @@ class AuditLogView(OrgViewMixin, TemplateView):
         org, params = self.request.organization, self.request.GET
         events = audit_log.events_for(org, self.request.access)
         kinds = sorted(events.kinds(), key=audit_log._verbose)
-        # The paginator counts and slices; a slice reads only its own 50 entries (D128).
+        # The paginator counts and slices; a slice reads only its own 50 entries (D129).
         page = Paginator(audit_log.filtered(events, params), 50).get_page(params.get("page"))
         query = params.copy()
         query.pop("page", None)
